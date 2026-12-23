@@ -93,14 +93,17 @@ a {
 .brand-mark {
   display: grid;
   place-items: center;
-  width: 34px;
-  height: 34px;
-  border-radius: 8px;
-  background: #f2f2f0;
-  color: #101416;
-  font-size: 1.1rem;
+  width: 36px;
+  height: 36px;
+  border-radius: 9px;
+  background: #050607;
+  color: #ffffff;
+  font-family: "Didot", "Bodoni MT", "Playfair Display", Georgia, "Times New Roman", serif;
+  font-size: 1.45rem;
+  font-style: italic;
   font-weight: 700;
   line-height: 1;
+  padding-bottom: 2px;
 }
 
 .brand-text {
