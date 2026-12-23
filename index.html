@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sivaprakash — Projects</title>
+  <meta name="description" content="Projects by Sivaprakash — Bearhold, a 3D survival browser game, and agent-eval-lab, an evaluation harness for coding agents." />
+  <meta name="theme-color" content="#0b0d10" />
+  <meta property="og:title" content="Sivaprakash — Projects" />
+  <meta property="og:description" content="Browser games, agent evaluations, and things built to be played and inspected." />
+  <meta property="og:type" content="website" />
+  <meta property="og:url" content="https://sivaprakash.space/" />
+  <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <header class="site-header">
+    <a class="brand" href="./" aria-label="Sivaprakash — home">
+      <span class="brand-mark" aria-hidden="true">S</span>
+      <span class="brand-text">sivaprakash<span class="brand-dot">.space</span></span>
+    </a>
+    <nav class="site-nav" aria-label="Primary">
+      <a href="#projects">Projects</a>
+      <a href="#about">About</a>
+      <a href="https://github.com/December-Diaries" target="_blank" rel="noopener noreferrer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="hero-glow" aria-hidden="true"></div>
+      <p class="eyebrow">Portfolio · 2026</p>
+      <h1 id="hero-title">Sivaprakash</h1>
+      <p class="hero-lede">
+        I build small, complete things for the web — playable 3D games,
+        agent evaluations, and tools that sit at the edge of AI and software.
+      </p>
+      <div class="hero-actions">
+        <a class="btn btn-primary" href="#projects">See the projects</a>
+        <a class="btn btn-ghost" href="https://github.com/December-Diaries" target="_blank" rel="noopener noreferrer">Browse GitHub ↗</a>
+      </div>
+    </section>
+
+    <section class="section" id="projects" aria-labelledby="projects-title">
+      <div class="section-head">
+        <p class="kicker">Selected work</p>
+        <h2 id="projects-title">Projects</h2>
+      </div>
+
+      <div class="project-grid">
+        <article class="project-card project-card--game">
+          <div class="project-top">
+            <span class="project-index" aria-hidden="true">01</span>
+            <span class="badge badge-live">Playable in browser</span>
+          </div>
+          <h3>Bearhold <span class="subtitle">— Keeper of the Wilds</span></h3>
+          <p>
+            A 3D survival game built with Three.js and WebGL, with no bundler and no
+            build step. You are a bear guarding a forest territory for ten nights
+            against the Infected horde and Hunters — choosing three forms from an
+            unlockable roster, chaining abilities into combos, and saving wild animals
+            between nights. All art is procedural geometry and every sound is
+            synthesised live with the Web Audio API.
+          </p>
+          <ul class="tags" aria-label="Technologies">
+            <li>Three.js</li>
+            <li>WebGL</li>
+            <li>Web Audio API</li>
+            <li>Vanilla JS</li>
+          </ul>
+          <div class="project-links">
+            <a class="link-primary" href="./bearhold/">Play Bearhold <span aria-hidden="true">→</span></a>
+            <a class="link-ghost" href="https://github.com/December-Diaries/Bear-territory-Webgame" target="_blank" rel="noopener noreferrer">Source ↗</a>
+          </div>
+        </article>
+
+        <article class="project-card project-card--eval">
+          <div class="project-top">
+            <span class="project-index" aria-hidden="true">02</span>
+            <span class="badge badge-progress">In progress</span>
+          </div>
+          <h3>agent-eval-lab</h3>
+          <p>
+            A 30-day sprint to learn agentic AI by building small, honest evaluations
+            of coding agents. <strong>tiny-eval</strong> is a Python + Docker harness
+            that loads coding tasks, runs an agent in an isolated container, verifies
+            the result in a fresh container, and records pass/fail with enough evidence
+            to explain failures. Two Git-recovery smoke tests are calibrated; the next
+            task class is interacting-system debugging.
+          </p>
+          <ul class="tags" aria-label="Technologies">
+            <li>Python</li>
+            <li>Docker</li>
+            <li>OpenCode</li>
+            <li>Evals</li>
+          </ul>
+          <div class="project-links">
+            <a class="link-primary" href="https://github.com/December-Diaries/agent-eval-lab" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">→</span></a>
+            <a class="link-ghost" href="https://github.com/December-Diaries/agent-eval-lab/blob/main/README.md" target="_blank" rel="noopener noreferrer">Readme ↗</a>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="section about" id="about" aria-labelledby="about-title">
+      <div class="section-head">
+        <p class="kicker">About</p>
+        <h2 id="about-title">Building in the open</h2>
+      </div>
+      <div class="about-copy">
+        <p>
+          I'm Sivaprakash. This site is my corner of the web for shipping and
+          documenting what I build — from games that run entirely in the browser to
+          tooling that measures how coding agents actually perform.
+        </p>
+        <p>
+          Everything here is static, self-owned, and versioned in Git. You can find
+          the source for each project on <a href="https://github.com/December-Diaries" target="_blank" rel="noopener noreferrer">GitHub</a>.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <p>© 2026 Sivaprakash · <span class="muted">sivaprakash.space</span></p>
+      <div class="footer-links">
+        <a href="https://github.com/December-Diaries" target="_blank" rel="noopener noreferrer">GitHub</a>
+        <a href="mailto:sivaprakash.s4567@gmail.com">Email</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

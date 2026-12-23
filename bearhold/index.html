@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bearhold — Keeper of the Wilds</title>
+  <link rel="stylesheet" href="./styles.css?v=20261222x" />
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.js" } }
+  </script>
+</head>
+<body>
+  <div id="app">
+    <canvas id="game-canvas"></canvas>
+    <div id="vignette"></div>
+    <div id="damage-flash"></div>
+    <div id="rot-flash"></div>
+    <div id="float-layer"></div>
+
+    <!-- ===================== CUTSCENE (boss entry) ===================== -->
+    <div id="cutscene" class="cutscene hidden" aria-live="polite">
+      <div class="cutscene-bar top"></div>
+      <div class="cutscene-bar bottom"></div>
+      <div class="cutscene-card">
+        <div class="cutscene-kicker" id="cutscene-kicker"></div>
+        <div class="cutscene-title" id="cutscene-title"></div>
+        <div class="cutscene-sub" id="cutscene-sub"></div>
+      </div>
+    </div>
+
+    <!-- ===================== HUD ===================== -->
+    <div id="hud" class="hidden">
+      <div class="hud-top-left glass">
+        <div class="day-row"><span id="hud-day">Day 1</span><span class="day-total">/ 10</span></div>
+        <div class="phase-row"><span id="hud-phase">Dusk</span><span class="dot"></span><span id="hud-timer">1:08</span></div>
+        <div class="enemy-row"><span class="enemy-icon"></span><span id="hud-enemies">The factions are gathering</span></div>
+        <div class="faction-row">
+          <span class="faction-chip zombie" title="The infected swarm in melee, surge in packs, rot what they bite, and spread infection through wildlife.">
+            <i></i><b id="hud-zombies">0</b> <span id="hud-zombies-label">infected</span> <em id="hud-z-harpoon" class="faction-tag hidden">harpoon</em> <em id="hud-z-surge" class="faction-tag surge hidden">surge</em>
+          </span>
+          <span class="faction-chip hunter" title="Hunters sweep in as a squad from one edge, aim telegraphed shots, lay snares and poach wildlife. A hunter that feeds returns fatter and tougher the next night.">
+            <i></i><b id="hud-hunters">0</b> <span id="hud-hunters-label">hunters</span> <em id="hud-h-harpoon" class="faction-tag hidden">harpoon</em>
+          </span>
+        </div>
+        <div class="night-progress"><i id="hud-night-fill"></i></div>
+      </div>
+
+      <div class="hud-top-right">
+        <div class="top-buttons">
+          <button id="btn-mute" class="icon-btn glass" title="Mute (M)">♪</button>
+          <button id="btn-pause" class="icon-btn glass" title="Pause (P)">❚❚</button>
+        </div>
+        <div class="minimap-panel glass" title="Minimap — North is up, East right, South down, West left. Green: infected, orange: hunters, gold: allies, white arrow: you.">
+          <canvas id="minimap" width="184" height="184" aria-label="Minimap with North up, East right, South down and West left"></canvas>
+        </div>
+        <div id="allies-panel" class="glass hidden">
+          <div class="panel-title">Territory allies</div>
+          <div id="pack-command" class="pack-command" role="group" aria-label="Ally commands">
+            <button class="pack-btn" data-mode="aggression" title="Z — attack enemies around you">
+              <kbd>Z</kbd><span>Aggression</span><em>Attack</em>
+            </button>
+            <button class="pack-btn" data-mode="group" title="X — stay close to you and guard">
+              <kbd>X</kbd><span>Group</span><em>Stay close</em>
+            </button>
+            <button class="pack-btn" data-mode="flee" title="C — pull back from enemies">
+              <kbd>C</kbd><span>Flee</span><em>Run away</em>
+            </button>
+          </div>
+          <div id="allies-list"></div>
+        </div>
+      </div>
+
+      <div id="boss-bar" class="boss-bar glass hidden">
+        <div class="boss-bar-top">
+          <span class="boss-kicker" id="boss-kicker">Zombie Boss</span>
+          <span id="boss-name">The Harebinder</span>
+          <span id="boss-hp-text">0 / 0</span>
+        </div>
+        <div class="boss-hp"><i id="boss-hp-fill"></i></div>
+        <div id="boss-sub" class="boss-sub">Shepherd of the Warren</div>
+      </div>
+
+      <div id="banner" class="hidden">
+        <div id="banner-kicker"></div>
+        <div id="banner-title"></div>
+        <div id="banner-sub"></div>
+      </div>
+
+      <div id="toasts"></div>
+
+      <div id="snare-alert" class="snare-alert hidden" role="status">
+        <b>TRAPPED!</b> Immobilized by a snare — <span id="snare-alert-time">1.7s</span>
+      </div>
+
+      <div id="channel-prompt" class="hidden">
+        <div class="channel-text">Hold <kbd>E</kbd> to soothe the <span id="channel-animal">Wolf</span></div>
+        <div class="channel-bars">
+          <div class="mini-bar calm"><i id="channel-calm"></i></div>
+          <div class="mini-bar corrupt"><i id="channel-corrupt"></i></div>
+        </div>
+        <div class="channel-legend"><span>trust</span><span>infection</span></div>
+      </div>
+
+      <div class="hud-bottom-left glass">
+        <div class="hp-head"><span class="hp-label">Health</span><span id="hud-hp-text">100 / 100</span></div>
+        <div class="hp-bar"><i id="hud-hp-fill"></i></div>
+        <div id="hud-regen" class="hud-note hidden"></div>
+        <div id="hud-status" class="hud-status hidden"></div>
+      </div>
+
+      <div class="hud-bottom-center">
+        <div id="form-cards"></div>
+        <div id="combo-hint" class="hidden"></div>
+        <div class="action-hints">
+          <span><kbd>WASD</kbd> Move</span>
+          <span><kbd>LMB</kbd> / <kbd>Space</kbd> Swipe</span>
+          <span><kbd>RMB</kbd> / <kbd>F</kbd> Ability</span>
+          <span><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Form slots</span>
+        </div>
+      </div>
+
+      <div class="hud-bottom-right glass controls-card">
+        <div class="panel-title">Controls</div>
+        <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> Move</div>
+        <div><kbd>Mouse</kbd> Look around <span class="dim">· captured in play</span></div>
+        <div><kbd>LMB</kbd>/<kbd>Space</kbd> Swipe <span class="dim">·</span> <kbd>RMB</kbd>/<kbd>F</kbd> Ability</div>
+        <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> Form slots <span class="dim">·</span> <kbd>Q</kbd> Cycle</div>
+        <div><kbd>E</kbd> Soothe <span class="dim">·</span> <kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd> Allies</div>
+        <div><kbd>P</kbd> Pause <span class="dim">·</span> <kbd>M</kbd> Mute</div>
+      </div>
+    </div>
+
+    <!-- ===================== START ===================== -->
+    <div id="overlay-start" class="overlay overlay-start">
+      <div class="start-wrap">
+        <div class="start-panel">
+          <div class="eyebrow">A multi-form survival tale</div>
+          <h1>BEARHOLD</h1>
+          <div class="subtitle">Keeper of the Wilds</div>
+          <p class="lore">
+            The forest is yours. Each night the infected horde and hunter companies close in to claim
+            it. Survive until dawn, protect the animals who live here, and hold the territory for
+            <strong>ten nights</strong>.
+          </p>
+          <div class="start-actions">
+            <button id="btn-start" class="btn-hero">Enter the Forest</button>
+            <button id="btn-howto" class="btn-ghost btn-howto">How to Play</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== HOW TO PLAY ===================== -->
+    <div id="overlay-help" class="overlay overlay-dim hidden">
+      <div class="help-wrap glass-strong" role="dialog" aria-modal="true" aria-labelledby="help-title">
+        <div class="help-head">
+          <div>
+            <div class="eyebrow">Field guide</div>
+            <h2 id="help-title">How to Play</h2>
+          </div>
+          <button id="btn-help-close" class="icon-btn glass" title="Close (Esc)" aria-label="Close How to Play">✕</button>
+        </div>
+        <div class="help-grid">
+          <section class="help-card">
+            <h3>The Goal</h3>
+            <p>Hold the territory for <b>ten nights</b>. Survive each night's timer until dawn — enemies fall back and return stronger tomorrow.</p>
+            <p>At every dawn you recover a standard <b>+30 health</b> (capped at your maximum), then the <b>Merchant</b> offers three permanent boons with <b>Common, Rare, Epic or Legendary</b> rarity. Pick one and change it until you press Continue — for example <b>Cool Sunglasses</b> (Epic) heal 10 health every 10 seconds.</p>
+          </section>
+          <section class="help-card help-controls">
+            <h3>Controls</h3>
+            <div class="help-keys">
+              <div><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd><span>Move relative to the camera</span></div>
+              <div><kbd>Mouse</kbd><span>Look around — captured in play, freed on menus</span></div>
+              <div><kbd>LMB</kbd> / <kbd>Space</kbd><span>Claw swipe</span></div>
+              <div><kbd>RMB</kbd> / <kbd>F</kbd><span>Form ability (2 charges)</span></div>
+              <div><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> / <kbd>Q</kbd><span>Switch form slots / cycle forms</span></div>
+              <div><kbd>E</kbd><span>Hold near a wild animal to soothe it (moving cancels)</span></div>
+              <div><kbd>Z</kbd><kbd>X</kbd><kbd>C</kbd><span>Allies: Aggression / Group / Flee</span></div>
+              <div><kbd>P</kbd> / <kbd>Esc</kbd> <kbd>M</kbd><span>Pause / Mute</span></div>
+            </div>
+          </section>
+          <section class="help-card">
+            <h3>Forms &amp; Combos</h3>
+            <p>You start with three forms and go straight into the night — the loadout screen appears once you unlock a fourth form. Choose <b>3 forms</b> before each night, then chain a <b>different</b> form's ability inside the combo window for a stronger Combo; repeating the same form is strained and weaker.</p>
+            <ul class="help-list">
+              <li><b>Grizzly</b> — Quake Slam: AoE damage and stun.</li>
+              <li><b>Polar</b> — Glacial Roar auto-casts when you switch in (9s switch cooldown), freezing nearby enemies; your next 3 swipes fire large wide-cone frost shards that freeze everything in their path.</li>
+              <li><b>Black Bear</b> — Shadow Dash: invulnerable pass-through strike.</li>
+              <li><b>Panda</b> — Bamboo Grove auto-casts when you switch in (16s switch cooldown), raising healing walls; your next 3 swipes hurl wide-cone bamboo spears that stun. Unlock from a DNA Poacher (Night 2+).</li>
+              <li><b>Sloth Bear</b> — Drowsy Haze: slows movement and attacks. Unlock from a DNA Poacher (Night 3+).</li>
+            </ul>
+          </section>
+          <section class="help-card">
+            <h3>Wildlife &amp; Allies</h3>
+            <p>Hold <kbd>E</kbd> near a wild animal to calm it and cleanse infection. Any animal alive at dawn joins you next night; survivors gain trust and evolve into <b>Guardians</b> at 3★.</p>
+            <ul class="help-list">
+              <li><b>Wolf — Pack Howl:</b> every 3 hits, +28% hit speed for you and all allies for 4.5s.</li>
+              <li><b>Boar — Boar Dash:</b> every 3 hits, charges through enemies, damaging and stunning them.</li>
+              <li><b>Elk — Antler Sweep:</b> every 4 hits, stuns and knocks back nearby enemies.</li>
+            </ul>
+            <p>Abilities trigger on landing hits — command the pack with <kbd>Z</kbd> Aggression, <kbd>X</kbd> Group, <kbd>C</kbd> Flee.</p>
+          </section>
+          <section class="help-card">
+            <h3>The Infected</h3>
+            <p>A melee swarm that <b>rots</b> what it bites and periodically <b>surges</b> faster with an extra pack. They infect wild animals too.</p>
+            <ul class="help-list">
+              <li><b>The Harebinder (Boss):</b> appears Night 4 (and Night 8 if slain). Its shriek turns live rabbits into Infected Hares, and it hurls infected hares at you during the fight.</li>
+              <li><b>Infected Hares</b> are fast, tough and hit hard — clear them quickly.</li>
+            </ul>
+          </section>
+          <section class="help-card">
+            <h3>The Hunters</h3>
+            <p>A coordinated militia: scouts and poachers fire telegraphed bolts you can sidestep, trappers lay snares that briefly immobilize you (watch for the Trapped! alert), and wardens are armoured bruisers. On Night 6 the hunter boss <b>The Iron Marshal</b> rides in on a white horse with a minigun, backed by an Executioner who harpoons and one-shots your allies.</p>
+            <p>They poach wildlife too — a well-fed hunter returns fatter and tougher the next night. Defeat DNA Poachers and collect their sample to unlock new forms.</p>
+          </section>
+        </div>
+        <div class="help-footer">
+          <button id="btn-help-back" class="btn-hero btn-hero-small">Back</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== LOADOUT ===================== -->
+    <div id="overlay-loadout" class="overlay overlay-dim hidden">
+      <div class="loadout-wrap glass-strong">
+        <div class="eyebrow" id="loadout-eyebrow">Prepare for Night 1</div>
+        <h2 id="loadout-title">Choose three forms</h2>
+        <p class="modal-lore" id="loadout-sub">
+          Pick exactly three forms for tonight. Keys 1, 2 and 3 switch between them; chaining
+          different forms' abilities triggers Combos.
+        </p>
+        <div id="loadout-grid" class="loadout-grid"></div>
+        <div id="loadout-locked" class="loadout-locked hidden"></div>
+        <div class="loadout-footer">
+          <span id="loadout-count">3 / 3 selected</span>
+          <button id="btn-loadout-confirm" class="btn-primary">Enter the Night</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== DAWN MERCHANT ===================== -->
+    <div id="overlay-reward" class="overlay overlay-dim hidden">
+      <div class="market-wrap glass-strong">
+        <div class="market-head">
+          <div class="market-avatar" id="market-avatar" aria-hidden="true"></div>
+          <div class="market-headtext">
+            <div class="eyebrow" id="reward-eyebrow">Dawn breaks — Night 1 survived</div>
+            <h2 id="market-title">The Merchant Arrives</h2>
+            <p class="market-sub" id="market-sub">"Dawn's wares, fresh for the road. Pick one — it stays with you."</p>
+          </div>
+        </div>
+        <div id="market-recovery" class="market-recovery hidden"></div>
+        <div id="market-offers" class="market-offers" role="group" aria-label="Dawn market offers"></div>
+        <div id="reward-allies" class="reward-allies"></div>
+        <button id="btn-reward" class="btn-primary" disabled>Choose a boon to continue</button>
+      </div>
+    </div>
+
+    <!-- ===================== PAUSE ===================== -->
+    <div id="overlay-pause" class="overlay overlay-dim hidden">
+      <div class="modal glass-strong">
+        <div class="eyebrow">The forest waits</div>
+        <h2>Paused</h2>
+        <div class="pause-controls">
+          <div><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd><span>Move relative to the camera — the bear turns smoothly toward where it walks</span></div>
+          <div><kbd>Mouse</kbd><span>Look around — the cursor is captured during play and freed automatically on menus</span></div>
+          <div><kbd>LMB</kbd> / <kbd>Space</kbd><span>Claw swipe in the direction you face</span></div>
+          <div><kbd>RMB</kbd> / <kbd>F</kbd><span>Form ability — 2 charges, chain forms for Combos</span></div>
+          <div><kbd>1</kbd> <kbd>2</kbd> <kbd>3</kbd> / <kbd>Q</kbd><span>Switch to form Slot 1, 2, 3 (or cycle)</span></div>
+          <div><kbd>E</kbd><span>Hold near an animal to soothe it</span></div>
+          <div><kbd>Z</kbd> <kbd>X</kbd> <kbd>C</kbd><span>Command allies: Aggression / Group / Flee</span></div>
+          <div><span class="dim">Zombies rot &amp; surge; hunters sweep in squads, aim, snare &amp; poach.</span></div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-resume" class="btn-primary">Resume</button>
+          <button id="btn-pause-restart" class="btn-ghost">Restart run</button>
+          <button id="btn-pause-menu" class="btn-ghost">Return to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== DEFEAT ===================== -->
+    <div id="overlay-defeat" class="overlay overlay-dim hidden">
+      <div class="modal glass-strong">
+        <div class="eyebrow danger">The territory is overrun</div>
+        <h2>The Forest Falls</h2>
+        <p class="modal-lore" id="defeat-lore">The infected and the hunters swallowed the clearing at nightfall.</p>
+        <div class="stats-grid" id="defeat-stats"></div>
+        <div class="modal-actions">
+          <button id="btn-defeat-restart" class="btn-primary">Rise Again</button>
+          <button id="btn-defeat-menu" class="btn-ghost">Return to Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ===================== VICTORY ===================== -->
+    <div id="overlay-victory" class="overlay overlay-dim hidden">
+      <div class="modal glass-strong victory-modal">
+        <div class="eyebrow gold">Ten nights endured</div>
+        <h2>The Forest Endures</h2>
+        <p class="modal-lore">Dawn breaks on a territory that still knows your name. The infected fall back, the hunters withdraw, and the wilds remember their keeper.</p>
+        <div class="stats-grid" id="victory-stats"></div>
+        <div class="reward-card victory-gift" id="victory-gift">
+          <div class="reward-icon" id="victory-gift-icon">🌿</div>
+          <div class="reward-body">
+            <div class="reward-kicker">Final gift of the forest</div>
+            <h3 id="victory-gift-title">Forest's Blessing</h3>
+            <p id="victory-gift-desc"></p>
+          </div>
+        </div>
+        <div class="modal-actions">
+          <button id="btn-victory-restart" class="btn-primary">Begin a New Run</button>
+          <button id="btn-victory-menu" class="btn-ghost">Return to Menu</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="./src/main.js?v=20261222x"></script>
+</body>
+</html>
