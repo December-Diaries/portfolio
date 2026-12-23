@@ -7,15 +7,15 @@ import {
   HARPOON_CARRIER_CHANCE, NIGHT_DURATION, MAX_FACTION_ROSTER,
   HUNTER_FAT_MAX, HUNTER_FAT_HP_MULT, HUNTER_FAT_DMG_MULT, HUNTER_FAT_SPEED_MULT,
   zombieTypePool, hunterTypePool, DNA_DROP_INFO,
-} from './config.js?v=20261222y';
+} from './config.js?v=20261222z';
 import {
   createHumanoidZombie, createHumanoidZombieBoss, createHumanoidHunter,
   createHunterBossModel, createQuadruped, createBird, createBambooStalk, createDnaPickupModel,
   makeBar, makeLabel, disposeObject,
-} from './models.js?v=20261222y';
+} from './models.js?v=20261222z';
 import {
   TAU, clamp, lerp, damp, dampAngle, dist2D, rand, easeOutCubic, weighted, choice,
-} from './utils.js?v=20261222y';
+} from './utils.js?v=20261222z';
 
 const ICE_GEO = new THREE.IcosahedronGeometry(1, 0);
 ICE_GEO.userData.shared = true;
@@ -204,6 +204,7 @@ export class Enemy {
 
     this.harpoonCooldown = this.harpoon ? rand(3.5, 8.5) : 0;
     this.harpoonCast = null;
+    this.harpoonPull = null;
     this.minigun = def.minigun ? {
       state: 'idle', timer: 0, spin: 0, shotsLeft: 0, shotTimer: 0,
       strafeDir: Math.random() < 0.5 ? 1 : -1, strafeTimer: rand(1.5, 3.2), recoil: 0,
@@ -499,6 +500,25 @@ export class Enemy {
     g.onEnemyKilled(this);
   }
 
+  applyHarpoonPull(source, duration = HARPOON_PULL_DURATION) {
+    if (!this.alive || this.isBoss || !source || !source.group) return;
+    const p = this.group.position;
+    const sp = source.group.position;
+    const dx = sp.x - p.x;
+    const dz = sp.z - p.z;
+    const d = Math.hypot(dx, dz) || 1;
+    const stop = 2.1;
+    if (d <= stop) return;
+    this.harpoonPull = {
+      fromX: p.x,
+      fromZ: p.z,
+      toX: sp.x - (dx / d) * stop,
+      toZ: sp.z - (dz / d) * stop,
+      t: 0,
+      dur: duration,
+    };
+  }
+
   _beginHarpoonCast(target) {
     const g = this.game;
     const p = this.group.position;
@@ -650,6 +670,26 @@ export class Enemy {
         this.alive = false;
         this.retreatDone = true;
       }
+      return;
+    }
+
+    // Dragged in by a hunter harpoon (the Marshal's Executioner reeling in
+    // an infected zombie for execution) — overrides normal movement briefly.
+    if (this.harpoonPull) {
+      const hp = this.harpoonPull;
+      hp.t += dt;
+      const prog = clamp(hp.t / hp.dur, 0, 1);
+      const e = easeOutCubic(prog);
+      p.x = lerp(hp.fromX, hp.toX, e);
+      p.z = lerp(hp.fromZ, hp.toZ, e);
+      const r = Math.hypot(p.x, p.z);
+      const lim = TERRITORY_RADIUS - 0.8;
+      if (r > lim) { p.x *= lim / r; p.z *= lim / r; }
+      if (prog >= 1) this.harpoonPull = null;
+      this.group.rotation.y = this.yaw;
+      const attackP = this.attackAnim > 0 ? 1 - this.attackAnim / this.attackAnimDur : -1;
+      this.model.update(dt, time, { moving: false, attackP, drowsy: this.drowsyTimer > 0 });
+      this._updateBillboards(camera, false, this.drowsyTimer > 0);
       return;
     }
 
@@ -1142,29 +1182,34 @@ export class Enemy {
   _updateMinion(dt, time, camera, { frozen, drowsy, canAct }) {
     const g = this.game;
     const p = this.group.position;
-    const living = g.allies.filter((a) => a.alive);
-    if (living.length === 0) {
-      g.despawnMinion(this, { silent: !this.minionHadTarget });
+    // Prefer allies; once every ally has fallen, reel in and execute the
+    // infected zombies on the field instead of despawning.
+    const livingAllies = g.allies.filter((a) => a.alive);
+    const zombies = g.enemies.filter((e) => e.alive && e.faction === 'zombie' && !e.isBoss);
+    const pool = livingAllies.length > 0 ? livingAllies : zombies;
+    if (pool.length === 0) {
+      this.minionTarget = null;
+      this.minionCast = null;
+      this.minionHooked = null;
+      this.minionState = 'seek';
+      if (!frozen) this.model.update(dt, time, { moving: false, drowsy });
+      this._updateBillboards(camera, frozen, drowsy);
       return;
     }
-    this.retargetTimer -= dt;
-    if (!this.minionTarget || !this.minionTarget.alive || this.retargetTimer <= 0) {
-      this.retargetTimer = rand(0.35, 0.6);
-      if (!this.minionTarget || !this.minionTarget.alive) {
-        let best = null;
-        let bestD = Infinity;
-        for (const a of living) {
-          const d = dist2D(p.x, p.z, a.x, a.z);
-          if (d < bestD) { bestD = d; best = a; }
-        }
-        this.minionTarget = best;
-        this.minionCast = null;
-        this.minionHooked = null;
-        this.minionState = 'seek';
-        if (best) {
-          this.minionHadTarget = true;
-          this.attackTimer = Math.max(this.attackTimer, 0.45);
-        }
+    if (!this.minionTarget || !this.minionTarget.alive || !pool.includes(this.minionTarget)) {
+      let best = null;
+      let bestD = Infinity;
+      for (const a of pool) {
+        const d = dist2D(p.x, p.z, a.x, a.z);
+        if (d < bestD) { bestD = d; best = a; }
+      }
+      this.minionTarget = best;
+      this.minionCast = null;
+      this.minionHooked = null;
+      this.minionState = 'seek';
+      if (best) {
+        this.minionHadTarget = true;
+        this.attackTimer = Math.max(this.attackTimer, 0.45);
       }
     }
     const target = this.minionTarget;
@@ -1196,7 +1241,7 @@ export class Enemy {
           if (c.t >= c.dur) {
             this.minionCast = null;
             if (target.alive) {
-              target.applyHarpoonPull(this, 0.42);
+              if (target.applyHarpoonPull) target.applyHarpoonPull(this, 0.42);
               this.minionHooked = target;
               this.minionState = 'chase';
               this.attackTimer = Math.max(this.attackTimer, 0.5);
@@ -1206,7 +1251,8 @@ export class Enemy {
               g.audio.harpoon();
               if (g.time - (g._minionToastAt || -99) > 2.5) {
                 g._minionToastAt = g.time;
-                g.ui.toast(`The Executioner harpoons ${target.name} — reeling them in!`, 'danger', 2.4);
+                const victim = target.faction === 'zombie' ? `an infected ${target.name}` : target.name;
+                g.ui.toast(`The Executioner harpoons ${victim} — reeling them in!`, 'danger', 2.4);
               }
             }
           }
@@ -1233,8 +1279,19 @@ export class Enemy {
         g.fx.shake(0.36);
         g.fx.damageText({ x: tp.x, y: 2.1, z: tp.z }, 'EXECUTED!', 'crit trap', true);
         g.audio.hit();
+        const wasZombie = target.faction === 'zombie';
         target.takeDamage(this.damage, this);
-        g.ui.toast(`${target.name} was executed by the Marshal's Executioner!`, 'danger', 2.8);
+        if (wasZombie) {
+          g.executionerZombieKills = (g.executionerZombieKills || 0) + 1;
+          g.stats.executionerZombies = (g.stats.executionerZombies || 0) + 1;
+          g.ui.toast(
+            `The Executioner executes ${target.name} — ${g.executionerZombieKills} infected claimed!`,
+            'info',
+            2.2,
+          );
+        } else {
+          g.ui.toast(`${target.name} was executed by the Marshal's Executioner!`, 'danger', 2.8);
+        }
         this.minionHooked = null;
         this.minionTarget = null;
         this.minionState = 'seek';
@@ -2581,15 +2638,25 @@ export class NightDirector {
     const fac = g.factions.hunter;
     const base = Math.random() * TAU;
     const dir = compassName(base);
-    const size = Math.min(3, 1 + (this.day >= 2 ? 1 : 0) + (this.day >= 5 && Math.random() < 0.55 ? 1 : 0));
+    // Next-day reinforcements earned when the Executioner butchered >5 zombies.
+    const bonus = Math.max(0, g.hunterReinforcements || 0);
+    if (bonus > 0) g.hunterReinforcements = 0;
+    const size = Math.min(3, 1 + (this.day >= 2 ? 1 : 0) + (this.day >= 5 && Math.random() < 0.55 ? 1 : 0)) + bonus;
 
     g.ui.toast(`Hunters sweep in from the ${dir}!`, 'danger', 2.6);
+    if (bonus > 0) {
+      g.ui.toast(
+        `Executioner reinforcements: +${bonus} extra hunter${bonus === 1 ? '' : 's'} ride with this squad!`,
+        'danger',
+        3.2,
+      );
+    }
     g.spawnFactionSignal(base, 'hunter');
     g.audio.hunterHorn();
 
     let harpoonGiven = false;
     for (let i = 0; i < size; i++) {
-      if (this.activeCount >= this.maxActive() + 2) break;
+      if (this.activeCount >= this.maxActive() + 2 + bonus) break;
       let harpoon = false;
       if (fac.harpoonUnlocked) {
         if (!this.harpoonSpawned.hunter) harpoon = true;

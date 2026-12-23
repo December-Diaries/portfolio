@@ -4,20 +4,20 @@ import {
   dailyWildAnimals, FORMS, DEFAULT_FORMS, DNA_DROP_INFO, FACTIONS,
   HARPOON_FIRST_DAY, HARPOON_SECOND_DAY, DUSK_DURATION, MAX_FACTION_ROSTER,
   ALLY_EVOLVE_TRUST, MAX_XP, HUNTER_FAT_MAX, zombieTypePool, rollMarketOffers, DAWN_RECOVERY,
-} from './config.js?v=20261222y';
+} from './config.js?v=20261222z';
 import {
   clamp, damp, dampAngle, easeOutCubic, lerp, smoothstep, rand, randInt, dist2D, TAU, weighted,
-} from './utils.js?v=20261222y';
-import { World } from './world.js?v=20261222y';
-import { FX } from './fx.js?v=20261222y';
-import { AudioEngine } from './audio.js?v=20261222y';
-import { Input } from './input.js?v=20261222y';
-import { Player } from './bear.js?v=20261222y';
+} from './utils.js?v=20261222z';
+import { World } from './world.js?v=20261222z';
+import { FX } from './fx.js?v=20261222z';
+import { AudioEngine } from './audio.js?v=20261222z';
+import { Input } from './input.js?v=20261222z';
+import { Player } from './bear.js?v=20261222z';
 import {
   Zombie, Hunter, WildAnimal, Ally, Rabbit, Bird, NightDirector,
   Projectile, BambooWall, DnaPickup,
-} from './entities.js?v=20261222y';
-import { UI } from './ui.js?v=20261222y';
+} from './entities.js?v=20261222z';
+import { UI } from './ui.js?v=20261222z';
 
 const DAY_TITLES = [
   'The First Night',
@@ -98,10 +98,12 @@ export class Game {
     this.rewardsTaken = [];
     this.pendingReward = null;
     this.marketOffers = [];
+    this.executionerZombieKills = 0;
+    this.hunterReinforcements = 0;
     this.hasteTimer = 0;
     this.hasteMult = 1.28;
     this._howlToastAt = -99;
-    this.stats = { kills: 0, zombiesKilled: 0, huntersKilled: 0, saved: 0, days: 0, combos: 0, dna: 0 };
+    this.stats = { kills: 0, zombiesKilled: 0, huntersKilled: 0, saved: 0, days: 0, combos: 0, dna: 0, executionerZombies: 0 };
 
     // ---- camera
     this.cameraYaw = 0;
@@ -395,6 +397,8 @@ export class Game {
     this.rewardsTaken = [];
     this.pendingReward = null;
     this.marketOffers = [];
+    this.executionerZombieKills = 0;
+    this.hunterReinforcements = 0;
     this.hasteTimer = 0;
     this._howlToastAt = -99;
     this.lastSurvivorNotes = [];
@@ -484,6 +488,7 @@ export class Game {
     this.dayEnding = false;
     this.dawnTimer = 0;
     this.dawnRecovery = 0;
+    this.executionerZombieKills = 0;
     this.pendingNight = DUSK_DURATION;
     this.phaseLabel = 'Dusk';
     this.cutscene = null;
@@ -1559,26 +1564,6 @@ export class Game {
     }
   }
 
-  despawnMinion(minion, { silent = false } = {}) {
-    if (!minion || !minion.alive) return;
-    minion.alive = false;
-    minion.targetable = false;
-    minion.retreatDone = true;
-    minion.minionCast = null;
-    const p = minion.group.position;
-    this.fx.ring({ x: p.x, z: p.z }, { color: 0xffc56a, from: 0.4, to: 2.8, duration: 0.5, opacity: 0.8 });
-    this.fx.burst(
-      { x: p.x, y: 1.0, z: p.z },
-      { count: 26, color: 0xffc56a, color2: 0xfff0d0, speed: 3.8, life: 0.75, size: 0.3, gravity: -1.5, up: 1.2, radius: 0.5 },
-    );
-    if (minion.label) minion.label.visible = false;
-    if (minion.bar && minion.bar.group) minion.bar.group.visible = false;
-    if (!silent) {
-      this.ui.toast("The Marshal's Executioner vanishes — his work is done.", 'info', 2.8);
-      this.audio.reward();
-    }
-  }
-
   onBossDefeated(boss) {
     const p = boss.group.position;
     const hunterBoss = boss.faction === 'hunter';
@@ -1593,7 +1578,6 @@ export class Game {
     this.fx.flashLight(p, hunterBoss ? 0xffc56a : 0x9cff72, 18, 0.8);
     this.fx.shake(0.85);
     this.audio.bossDown();
-    if (boss.minion && boss.minion.alive) this.despawnMinion(boss.minion, { silent: true });
     this.player.healQuiet(15);
     this.stats.bosses = (this.stats.bosses || 0) + 1;
     this.activeBoss = null;
@@ -1728,9 +1712,6 @@ export class Game {
     this.activeBoss = null;
     this.audio.duckMusic(1);
     this.audio.dawn();
-    for (const e of [...this.enemies]) {
-      if (e.alive && e.isMinion) this.despawnMinion(e, { silent: true });
-    }
 
     // collect any DNA samples still lying around before the dawn roll
     for (const p of [...this.pickups]) {
@@ -1741,7 +1722,7 @@ export class Game {
     const survivorNotes = [];
     for (const facId of ['zombie', 'hunter']) {
       const faction = this.factions[facId];
-      const alive = this.enemies.filter((e) => e.alive && e.faction === facId && !e.isMinion && !e.retreatDone);
+      const alive = this.enemies.filter((e) => e.alive && e.faction === facId && !e.retreatDone);
       faction.survivorsLastNight = alive.length;
 
       const survivors = alive.map((e) => ({
@@ -1777,6 +1758,16 @@ export class Game {
             : ''),
         );
       }
+    }
+    // If the Marshal's Executioner butchered more than 5 zombies tonight,
+    // the hunters bring extra guns on the next sweep.
+    const execKills = this.executionerZombieKills || 0;
+    const bonusHunters = execKills > 5 ? Math.min(4, 1 + Math.floor((execKills - 6) / 3)) : 0;
+    this.hunterReinforcements = bonusHunters;
+    if (bonusHunters > 0) {
+      survivorNotes.push(
+        `The Executioner butchered ${execKills} infected — ${bonusHunters} extra hunter${bonusHunters === 1 ? ' rides' : 's ride'} with the next hunter sweep.`,
+      );
     }
     this.lastSurvivorNotes = survivorNotes;
 
