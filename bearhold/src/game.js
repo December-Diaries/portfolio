@@ -4,20 +4,20 @@ import {
   dailyWildAnimals, FORMS, DEFAULT_FORMS, DNA_DROP_INFO, FACTIONS,
   HARPOON_FIRST_DAY, HARPOON_SECOND_DAY, DUSK_DURATION, MAX_FACTION_ROSTER,
   ALLY_EVOLVE_TRUST, MAX_XP, HUNTER_FAT_MAX, zombieTypePool, rollMarketOffers, DAWN_RECOVERY,
-} from './config.js?v=20261222x';
+} from './config.js?v=20261222y';
 import {
   clamp, damp, dampAngle, easeOutCubic, lerp, smoothstep, rand, randInt, dist2D, TAU, weighted,
-} from './utils.js?v=20261222x';
-import { World } from './world.js?v=20261222x';
-import { FX } from './fx.js?v=20261222x';
-import { AudioEngine } from './audio.js?v=20261222x';
-import { Input } from './input.js?v=20261222x';
-import { Player } from './bear.js?v=20261222x';
+} from './utils.js?v=20261222y';
+import { World } from './world.js?v=20261222y';
+import { FX } from './fx.js?v=20261222y';
+import { AudioEngine } from './audio.js?v=20261222y';
+import { Input } from './input.js?v=20261222y';
+import { Player } from './bear.js?v=20261222y';
 import {
   Zombie, Hunter, WildAnimal, Ally, Rabbit, Bird, NightDirector,
   Projectile, BambooWall, DnaPickup,
-} from './entities.js?v=20261222x';
-import { UI } from './ui.js?v=20261222x';
+} from './entities.js?v=20261222y';
+import { UI } from './ui.js?v=20261222y';
 
 const DAY_TITLES = [
   'The First Night',
@@ -190,6 +190,43 @@ export class Game {
     this.audio.init();
     this.audio.click();
     this.startRun();
+  }
+
+  uiClickRestartNight() {
+    if (this.state !== 'defeat') return;
+    this.audio.init();
+    this.audio.click();
+    this.restartNight();
+  }
+
+  restartNight() {
+    if (this.state !== 'defeat') return;
+    const p = this.player;
+    // Revive the bear with full health and put it back at the night's start,
+    // keeping all permanent run progress (forms, boons, roster, day number).
+    p.alive = true;
+    p.targetable = true;
+    p.hp = p.maxHp;
+    p.channeling = false;
+    p.attackAnimT = 0;
+    p.hurtSfxTimer = 0;
+    p.auraRing.visible = false;
+    p.group.position.set(0, 0, 3.2);
+    p.facing = Math.PI;
+    p.group.rotation.y = p.facing;
+    p.model.group.rotation.set(0, 0, 0);
+    this.dayEnding = false;
+    this.dawnTimer = 0;
+    this.cutscene = null;
+    this.activeBoss = null;
+    this.cameraReturn = 0;
+    this.ui.hideCutscene();
+    this.ui.hideBossBar();
+    this.ui.clearToasts();
+    this.audio.duckMusic(1);
+    this.releaseInputCapture();
+    this.beginNight(this.day);
+    p.invuln = Math.max(p.invuln, 1.0);
   }
 
   uiClickMenu() {
@@ -428,6 +465,7 @@ export class Game {
   }
 
   beginNight(day) {
+    this.player.setActiveForms(this.selectedForms);
     this.ui.setActiveForms(this.selectedForms);
     this.ui.hideAllOverlays();
     this.ui.showHud(true);

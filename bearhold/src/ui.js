@@ -2,8 +2,8 @@ import {
   FORMS, FORM_ORDER, DEFAULT_FORMS, MAX_DAYS, ANIMALS, MAX_TRUST,
   ALLY_EVOLVE_TRUST, TERRITORY_RADIUS,
   RARITIES, ALLY_ABILITIES,
-} from './config.js?v=20261222x';
-import { clamp } from './utils.js?v=20261222x';
+} from './config.js?v=20261222y';
+import { clamp } from './utils.js?v=20261222y';
 
 function $(id) {
   return document.getElementById(id);
@@ -266,6 +266,7 @@ export class UI {
     $('btn-pause').addEventListener('click', () => g.pause());
     $('btn-pause-restart').addEventListener('click', () => g.uiClickRestart());
     $('btn-pause-menu').addEventListener('click', () => g.uiClickMenu());
+    $('btn-defeat-night').addEventListener('click', () => g.uiClickRestartNight());
     $('btn-defeat-restart').addEventListener('click', () => g.uiClickRestart());
     $('btn-defeat-menu').addEventListener('click', () => g.uiClickMenu());
     $('btn-victory-restart').addEventListener('click', () => g.uiClickRestart());
