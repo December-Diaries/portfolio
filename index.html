@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sivaprakash — Projects</title>
-  <meta name="description" content="Projects by Sivaprakash — Bearhold, a 3D survival browser game, and agent-eval-lab, an evaluation harness for coding agents." />
+  <meta name="description" content="Projects by Sivaprakash — Bearhold, a 3D survival browser game, Fatigue Guard, a live on-device movement safety monitor, and agent-eval-lab, an evaluation harness for coding agents." />
   <meta name="theme-color" content="#1f2629" />
   <meta property="og:title" content="Sivaprakash — Projects" />
-  <meta property="og:description" content="Browser games, agent evaluations, and things built to be played and inspected." />
+  <meta property="og:description" content="Browser games, on-device computer vision, and agent evaluations — things built to be played and inspected." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sivaprakash.space/" />
   <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml" />
@@ -76,9 +76,35 @@
           </div>
         </article>
 
-        <article class="project-card project-card--eval">
+        <article class="project-card project-card--fatigue">
           <div class="project-top">
             <span class="project-index" aria-hidden="true">02</span>
+            <span class="badge badge-live">On-device AI</span>
+          </div>
+          <h3>Fatigue Guard <span class="subtitle">— Live movement safety monitor</span></h3>
+          <p>
+            A privacy-first PWA that watches your exercise form through the phone or
+            laptop camera and warns when fatigue makes continuing risky. MediaPipe pose
+            landmarks are analysed fully on-device into repetition cycles, joint range of
+            motion, tempo and control, then compared against your own baseline to flag
+            technique breakdown and tell you when to stop. Works live or with uploaded
+            videos for pull-ups, shoulder presses and push-ups.
+          </p>
+          <ul class="tags" aria-label="Technologies">
+            <li>MediaPipe</li>
+            <li>Computer Vision</li>
+            <li>PWA</li>
+            <li>Vanilla JS</li>
+          </ul>
+          <div class="project-links">
+            <a class="link-primary" href="https://december-diaries.github.io/video-based-biomechanical-fatigue-assessment/" target="_blank" rel="noopener noreferrer">Launch Fatigue Guard <span aria-hidden="true">↗</span></a>
+            <a class="link-ghost" href="https://github.com/December-Diaries/video-based-biomechanical-fatigue-assessment" target="_blank" rel="noopener noreferrer">Source ↗</a>
+          </div>
+        </article>
+
+        <article class="project-card project-card--eval">
+          <div class="project-top">
+            <span class="project-index" aria-hidden="true">03</span>
             <span class="badge badge-progress">In progress</span>
           </div>
           <h3>agent-eval-lab</h3>
