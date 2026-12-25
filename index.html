@@ -4,10 +4,10 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Sivaprakash — Projects</title>
-  <meta name="description" content="Projects by Sivaprakash — Bearhold, a 3D survival browser game, Fatigue Guard, a live on-device movement safety monitor, and agent-eval-lab, an evaluation harness for coding agents." />
+  <meta name="description" content="Projects by Sivaprakash — Signal Trail, a daily connectome puzzle built on real FlyWire brain data, Bearhold, a 3D survival browser game, Fatigue Guard, an on-device movement monitor, and agent-eval-lab, an evaluation harness for coding agents." />
   <meta name="theme-color" content="#1f2629" />
   <meta property="og:title" content="Sivaprakash — Projects" />
-  <meta property="og:description" content="Browser games, on-device computer vision, and agent evaluations — things built to be played and inspected." />
+  <meta property="og:description" content="Browser games, data-rich fullstack projects, on-device computer vision, and agent evaluations — things built to be played and inspected." />
   <meta property="og:type" content="website" />
   <meta property="og:url" content="https://sivaprakash.space/" />
   <link rel="icon" href="./favicon.svg?v=2" type="image/svg+xml" />
@@ -35,7 +35,8 @@
       <h1 id="hero-title">Sivaprakash</h1>
       <p class="hero-lede">
         I build small, complete things for the web — playable 3D games,
-        agent evaluations, and tools that sit at the edge of AI and software.
+        data-rich fullstack projects, agent evaluations, and tools that sit at
+        the edge of AI and software.
       </p>
       <div class="hero-actions">
         <a class="btn btn-primary" href="#projects">See the projects</a>
@@ -123,6 +124,34 @@
           <div class="project-links">
             <a class="link-primary" href="https://github.com/December-Diaries/agent-eval-lab" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">→</span></a>
             <a class="link-ghost" href="https://github.com/December-Diaries/agent-eval-lab/blob/main/README.md" target="_blank" rel="noopener noreferrer">Readme ↗</a>
+          </div>
+        </article>
+
+        <article class="project-card project-card--signal">
+          <div class="project-top">
+            <span class="project-index" aria-hidden="true">04</span>
+            <span class="badge badge-live">Fullstack · FlyWire data</span>
+          </div>
+          <h3>Signal Trail <span class="subtitle">— daily connectome puzzle</span></h3>
+          <p>
+            A daily puzzle and explorer cut from real fruit-fly brain wiring:
+            <strong>FlyWire FAFB v783</strong>, curated to 649 central neurons and
+            13,381 proofread connections. Each board asks you to route a signal so
+            its weakest synapse is as strong as possible while every hop is checked
+            against the database. A Python pipeline generates the puzzle boards,
+            layouts and D1 seed; a Cloudflare Worker + D1 backend validates trails,
+            locks one official run a day and ranks the leaderboard.
+          </p>
+          <ul class="tags" aria-label="Technologies">
+            <li>Cloudflare Workers</li>
+            <li>D1</li>
+            <li>Hono</li>
+            <li>Python pipeline</li>
+            <li>Vanilla JS</li>
+          </ul>
+          <div class="project-links">
+            <a class="link-primary" href="https://github.com/December-Diaries/signal-trail" target="_blank" rel="noopener noreferrer">View source <span aria-hidden="true">↗</span></a>
+            <a class="link-ghost" href="https://github.com/December-Diaries/signal-trail/blob/main/README.md" target="_blank" rel="noopener noreferrer">Readme ↗</a>
           </div>
         </article>
       </div>
