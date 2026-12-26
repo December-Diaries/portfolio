@@ -325,6 +325,12 @@ main {
   font-weight: 600;
 }
 
+.project-card p code {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.86em;
+}
+
 .tags {
   display: flex;
   flex-wrap: wrap;
